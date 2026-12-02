@@ -1,0 +1,20 @@
+{
+ "source": "Agent Ready tag events, site NYC RSVPs, snapshot 2026-12-02",
+ "rows": [
+  ["2026-10-21", "find_restaurants", "Anthropic", "ok", true, 1],
+  ["2026-10-21", "find_restaurants", "Unknown", "ok", true, 2],
+  ["2026-10-21", "get_reservation_open_date", "Unknown", "empty", true, 1],
+  ["2026-10-21", "get_reservation_open_date", "Unknown", "invalid_input", true, 1],
+  ["2026-10-21", "get_reservation_open_date", "Unknown", "ok", true, 1],
+  ["2026-10-22", "find_restaurants", "Other", "ok", true, 1],
+  ["2026-10-22", "find_restaurants", "Unknown", "ok", true, 4],
+  ["2026-10-22", "get_reservation_open_date", "Unknown", "invalid_input", true, 1],
+  ["2026-10-22", "get_reservation_open_date", "Unknown", "ok", true, 1],
+  ["2026-10-23", "find_restaurants", "Unknown", "empty", false, 3],
+  ["2026-10-23", "find_restaurants", "Unknown", "ok", false, 2],
+  ["2026-10-23", "get_reservation_open_date", "Unknown", "ok", false, 4],
+  ["2026-10-27", "get_reservation_open_date", "Other", "ok", false, 1],
+  ["2026-11-02", "report_unsupported_request", "Anthropic", "empty", false, 1],
+  ["2026-11-06", "get_reservation_open_date", "Other", "ok", false, 19]
+ ]
+}
