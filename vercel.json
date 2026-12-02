@@ -7,6 +7,17 @@
     },
     {
       "source": "/mcp",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/html.*"
+        }
+      ],
+      "destination": "/mcp-server.html"
+    },
+    {
+      "source": "/mcp",
       "destination": "https://nyc-rsvps-mcp.vercel.app/mcp"
     },
     {
