@@ -13,6 +13,10 @@
 --   Sweeps count as calls, but not as interest in a restaurant.
 -- * Locations are US state or country code only. Unmatched search terms show only when at least
 --   two calls used them.
+-- * Since Dec 2026 the server logs every MCP request, not only tool calls (column `method`). Charts
+--   count tool calls only. The funnel follows one MCP connection (`connection_id`) from initialize
+--   to tools/list to a tool call. Run the connector migration 20261202000000_tool_calls_request_log.sql
+--   before this file: it adds `method`, `connection_id`, and `is_test`.
 
 create or replace function public.mcp_public_stats_compute()
 returns jsonb
@@ -21,16 +25,19 @@ stable
 security definer
 set search_path = public
 as $$
-with calls as (
+with classified as (
   select
     c.id,
+    c.method,
+    c.connection_id,
     (c.created_at at time zone 'America/New_York')::date as day,
     c.tool_name as tool,
     case
       when c.created_at < '2026-10-19'
         or coalesce(c.source, '') in ('smoke', 'audit', 'deploy-check', 'deploy_check')
         or (coalesce(c.source, '') = 'unknown' and coalesce(c.user_agent, '') not ilike 'muse%')
-        or coalesce(c.user_agent, '') ilike 'reason-catalog-sync%' then 'Test'
+        or coalesce(c.user_agent, '') ilike 'reason-catalog-sync%'
+        or c.is_test then 'Test'
       -- ChatGPT's backend calls with the user agent "openai-mcp/1.0.0 (Codex)" but sends openai/ metadata,
       -- which sets source to chatgpt. Only calls without that metadata are from Codex itself.
       when c.source = 'codex' or (c.user_agent ilike '%codex%' and coalesce(c.source, '') not like 'chatgpt%') then 'Codex'
@@ -52,6 +59,23 @@ with calls as (
     and coalesce(c.source, '') <> 'dispatch'
     and c.tool_name not like 'events/%'
     and c.tool_name <> 'deploy_check'
+),
+-- Tool calls only. Rows from before the method column are all tool calls.
+calls as (select * from classified where coalesce(method, 'tools/call') = 'tools/call'),
+-- One row per MCP connection that started with initialize. Its app is the app of its tool calls when
+-- it made any: ChatGPT sends its openai/ metadata only on tool calls, so its initialize alone looks like Codex.
+connections as (
+  select
+    connection_id,
+    min(day) filter (where method = 'initialize') as day,
+    coalesce(min(client) filter (where method = 'tools/call'), min(client)) as client,
+    bool_or(method = 'tools/list') as listed,
+    bool_or(method = 'tools/call') as called,
+    bool_or(method = 'tools/call' and not is_error) as answered
+  from classified
+  where connection_id is not null
+  group by connection_id
+  having bool_or(method = 'initialize')
 ),
 real as (select * from calls where client <> 'Test'),
 -- Restaurants each call asked about: by ID, by ID list, or by name.
@@ -127,6 +151,12 @@ select jsonb_build_object(
         round(percentile_cont(0.95) within group (order by duration_ms))::int p95
       from real where duration_ms is not null and tool in ('search_restaurants', 'render_reservation_options', 'prepare_reminder', 'find_upcoming_releases')
       group by 1, 2) t),
+  'funnel_since', (select min(day) from connections),
+  -- [day, app, connections, listed tools, called a tool, got an answer]
+  'funnel', (select coalesce(jsonb_agg(jsonb_build_array(day, client, n, listed, called, answered) order by day), '[]') from (
+      select day, client, count(*) n, count(*) filter (where listed) listed, count(*) filter (where called) called,
+        count(*) filter (where answered) answered
+      from connections group by 1, 2) t),
   'unmatched', (select coalesce(jsonb_agg(jsonb_build_array(day, kind, term, n) order by day), '[]') from (
       select day, kind, term, count(*) n from unmatched_ok group by 1, 2, 3) t)
 );
