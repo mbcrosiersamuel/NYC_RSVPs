@@ -14,7 +14,7 @@
           "value": ".*text/html.*"
         }
       ],
-      "destination": "/mcp-server.html"
+      "destination": "/mcp-server"
     },
     {
       "source": "/mcp",

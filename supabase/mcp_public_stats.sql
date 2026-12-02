@@ -31,7 +31,9 @@ with calls as (
         or coalesce(c.source, '') in ('smoke', 'audit', 'deploy-check', 'deploy_check')
         or (coalesce(c.source, '') = 'unknown' and coalesce(c.user_agent, '') not ilike 'muse%')
         or coalesce(c.user_agent, '') ilike 'reason-catalog-sync%' then 'Test'
-      when c.user_agent ilike '%codex%' then 'Codex'
+      -- ChatGPT's backend calls with the user agent "openai-mcp/1.0.0 (Codex)" but sends openai/ metadata,
+      -- which sets source to chatgpt. Only calls without that metadata are from Codex itself.
+      when c.source = 'codex' or (c.user_agent ilike '%codex%' and coalesce(c.source, '') not like 'chatgpt%') then 'Codex'
       when c.source = 'claude' or c.user_agent ilike '%claude%' then 'Claude'
       when c.user_agent ilike 'muse%' then 'Muse'
       when c.source like 'chatgpt%' then 'ChatGPT'
