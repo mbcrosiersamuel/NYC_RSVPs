@@ -141,6 +141,17 @@
     .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
     svg.chart { width: 100%; height: auto; display: block; }
     svg.chart text { font: 11px var(--sans); fill: var(--ink-3); }
+    /* Connection funnel */
+    .funnel-head { margin: 18px 0 0; font-size: .9rem; color: var(--ink-2); }
+    .funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+    .funnel li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; }
+    .funnel .fl { position: absolute; inset: 0 auto 0 0; background: var(--teal-200); border-radius: 10px; }
+    .funnel .lab, .funnel .v, .funnel .pct { position: relative; z-index: 1; }
+    .funnel .lab { font-weight: 700; color: var(--teal-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .funnel .lab small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
+    .funnel .v { font: 800 .9rem var(--sans); color: var(--teal-900); font-variant-numeric: tabular-nums; }
+    .funnel .pct { font-size: .8rem; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+    .funnel-note { color: var(--ink-2); font-size: .85rem; margin: 10px 0 0; max-width: 72ch; }
     .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 64px; margin-top: 64px; }
     .bars { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: rank; display: grid; gap: 6px; }
     .bars li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 4px; height: 42px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; counter-increment: rank; }
@@ -342,6 +353,13 @@
         <div class="legend" id="conv-legend"></div>
         <svg class="chart" id="conv" role="img" aria-label="Stacked bar chart of conversations over time by AI app"></svg>
 
+        <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
+        <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
+        <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
+        <h4 class="funnel-head">Other apps, by MCP connection</h4>
+        <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
+        <p class="funnel-note" id="funnel-note"></p>
+
         <div class="panels">
           <div class="panel"><h3>Top restaurants</h3><ul class="bars" id="p-rest"></ul><p class="foot"><span class="star">*</span> In our example prompts, so counts include people trying the examples.</p></div>
           <div class="panel"><h3>Top neighborhoods</h3><ul class="bars" id="p-area"></ul><p class="foot"><span class="star">*</span> In our example prompts.</p></div>
@@ -393,6 +411,7 @@
             <div class="twin"><div><b id="cpc-before">4</b><span>calls per conversation, before</span></div><div><b id="cpc-after" style="color:var(--open)">2</b><span>calls per conversation, after</span></div></div></div></div>
           <div class="step"><div class="when">NOV 23, 2026</div><div><h3>Boroughs and release-time filter</h3><p>A search for "Brooklyn" found 1 of 12 Brooklyn restaurants. Restaurants now have a <code>borough</code>, and neighborhood and query searches match it. <code>search_restaurants</code> and <code>find_upcoming_releases</code> take <code>release_time</code> ("9 AM", "midnight"). Neighborhood names have one spelling (SoHo).</p></div></div>
           <div class="step"><div class="when">NOV 29, 2026</div><div><h3>Claude Code plugin</h3><p>In Claude Code, run <code>/plugin marketplace add mbcrosiersamuel/nyc-rsvps-plugin</code>, then <code>/plugin install nyc-rsvps@nyc-rsvps</code>. It adds the same MCP server and a skill for booking hard-to-get tables.</p></div></div>
+          <div class="step"><div class="when">DEC 2, 2026</div><div><h3>Logging every request and partial names</h3><p>The server used to log only tool calls, so failed inputs and connections that never called a tool were invisible. It now logs every MCP request, from <code>initialize</code> to <code>tools/list</code> to each tool call, which gives the funnel above. ChatGPT sends no <code>initialize</code>, so its funnel counts conversations instead. Searches for "torrisi", "4 charles", or "The Waverly Inn" used to find nothing: names now match without "the", "&", "restaurant", or apostrophes. Empty results and the six-restaurant card limit now tell the model what to do next.</p></div></div>
         </div>
 
         <h2 style="margin-top:80px">What we learned about MCP</h2>
@@ -496,6 +515,24 @@
       }).join('') || '<li class="empty"><span></span><span class="lab" style="color:var(--ink-3);font-weight:400">No calls in this range</span></li>';
     }
 
+    // ChatGPT sends no initialize, so its funnel follows conversations. Other apps: one MCP connection from initialize on.
+    var CHAT_STEPS = [['Called a tool', 'tools/call'], ['Got a result', 'no error, not empty'], ['Saw a card', 'render_reservation_options']];
+    var STEPS = [['Connected', 'initialize'], ['Listed the tools', 'tools/list'], ['Called a tool', 'tools/call'], ['Got an answer', 'no error']];
+    function steps(id, steps, data, appOk, empty) {
+      var t = steps.map(function () { return 0; });
+      (data || []).filter(function (r) { return inRange(r[0]) && appOk(r[1]); }).forEach(function (r) { t.forEach(function (_, i) { t[i] += r[i + 2]; }); });
+      document.getElementById(id).innerHTML = t[0] ? steps.map(function (step, i) {
+        var pct = i ? Math.round(100 * t[i] / t[0]) + '%' : '';
+        return '<li><span class="fl" style="width:' + Math.max(2, 100 * t[i] / t[0]).toFixed(1) + '%"></span><span class="lab">' + step[0] + '<small>' + step[1] + '</small></span><span class="v">' + fmt.format(t[i]) + '</span><span class="pct">' + pct + '</span></li>';
+      }).join('') : '<li><span class="lab" style="color:var(--ink-3);font-weight:400">' + empty + '</span></li>';
+    }
+    function funnel(appOk) {
+      steps('chat-funnel', CHAT_STEPS, S.chat_funnel, appOk, 'No conversations in this range');
+      steps('funnel', STEPS, S.funnel, appOk, S.funnel_since ? 'No connections in this range' : 'Collecting since the December logging update');
+      document.getElementById('funnel-note').textContent = (S.funnel_since ? 'Connections since ' + md(S.funnel_since) + '. ' : '') +
+        'ChatGPT does not send initialize for each chat, so it is counted by conversation, starting at the first tool call.';
+    }
+
     function render() {
       var appOk = function (c) { return (state.test || c !== 'Test') && (state.app === 'All' || c === state.app); };
       var calls = S.calls.filter(function (r) { return inRange(r[0]) && appOk(r[2]); });
@@ -513,6 +550,7 @@
 
       usage(calls);
       stack({ svg: 'conv', legend: 'conv-legend', title: 'conv-title', what: 'Conversations', rows: convs.map(function (r) { return [r[0], r[1], r[2]]; }), colors: APP_COLORS });
+      funnel(appOk);
       bars('p-rest', sum(rest, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), EXAMPLES);
       bars('p-area', sum(areas, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), ['West Village']);
       drawMap(locs);
