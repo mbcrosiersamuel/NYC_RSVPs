@@ -142,6 +142,7 @@
     svg.chart { width: 100%; height: auto; display: block; }
     svg.chart text { font: 11px var(--sans); fill: var(--ink-3); }
     /* Connection funnel */
+    .funnel-head { margin: 18px 0 0; font-size: .9rem; color: var(--ink-2); }
     .funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
     .funnel li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; }
     .funnel .fl { position: absolute; inset: 0 auto 0 0; background: var(--teal-200); border-radius: 10px; }
@@ -353,6 +354,9 @@
         <svg class="chart" id="conv" role="img" aria-label="Stacked bar chart of conversations over time by AI app"></svg>
 
         <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
+        <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
+        <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
+        <h4 class="funnel-head">Other apps, by MCP connection</h4>
         <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
         <p class="funnel-note" id="funnel-note"></p>
 
@@ -407,7 +411,7 @@
             <div class="twin"><div><b id="cpc-before">4</b><span>calls per conversation, before</span></div><div><b id="cpc-after" style="color:var(--open)">2</b><span>calls per conversation, after</span></div></div></div></div>
           <div class="step"><div class="when">NOV 23, 2026</div><div><h3>Boroughs and release-time filter</h3><p>A search for "Brooklyn" found 1 of 12 Brooklyn restaurants. Restaurants now have a <code>borough</code>, and neighborhood and query searches match it. <code>search_restaurants</code> and <code>find_upcoming_releases</code> take <code>release_time</code> ("9 AM", "midnight"). Neighborhood names have one spelling (SoHo).</p></div></div>
           <div class="step"><div class="when">NOV 29, 2026</div><div><h3>Claude Code plugin</h3><p>In Claude Code, run <code>/plugin marketplace add mbcrosiersamuel/nyc-rsvps-plugin</code>, then <code>/plugin install nyc-rsvps@nyc-rsvps</code>. It adds the same MCP server and a skill for booking hard-to-get tables.</p></div></div>
-          <div class="step"><div class="when">DEC 2, 2026</div><div><h3>Logging every request and partial names</h3><p>The server used to log only tool calls, so failed inputs and connections that never called a tool were invisible. It now logs every MCP request, from <code>initialize</code> to <code>tools/list</code> to each tool call, which gives the funnel above. ChatGPT's backend sends the user agent "Codex", so we now name the app from the request metadata instead. Searches for "torrisi", "4 charles", or "The Waverly Inn" used to find nothing: names now match without "the", "&", "restaurant", or apostrophes. Empty results and the six-restaurant card limit now tell the model what to do next.</p></div></div>
+          <div class="step"><div class="when">DEC 2, 2026</div><div><h3>Logging every request and partial names</h3><p>The server used to log only tool calls, so failed inputs and connections that never called a tool were invisible. It now logs every MCP request, from <code>initialize</code> to <code>tools/list</code> to each tool call, which gives the funnel above. ChatGPT sends no <code>initialize</code>, so its funnel counts conversations instead. Searches for "torrisi", "4 charles", or "The Waverly Inn" used to find nothing: names now match without "the", "&", "restaurant", or apostrophes. Empty results and the six-restaurant card limit now tell the model what to do next.</p></div></div>
         </div>
 
         <h2 style="margin-top:80px">What we learned about MCP</h2>
@@ -511,18 +515,22 @@
       }).join('') || '<li class="empty"><span></span><span class="lab" style="color:var(--ink-3);font-weight:400">No calls in this range</span></li>';
     }
 
-    // One MCP connection from initialize on: did it list the tools, call one, and get an answer?
+    // ChatGPT sends no initialize, so its funnel follows conversations. Other apps: one MCP connection from initialize on.
+    var CHAT_STEPS = [['Called a tool', 'tools/call'], ['Got a result', 'no error, not empty'], ['Saw a card', 'render_reservation_options']];
     var STEPS = [['Connected', 'initialize'], ['Listed the tools', 'tools/list'], ['Called a tool', 'tools/call'], ['Got an answer', 'no error']];
-    function funnel(appOk) {
-      var rows = (S.funnel || []).filter(function (r) { return inRange(r[0]) && appOk(r[1]); });
-      var t = [0, 0, 0, 0];
-      rows.forEach(function (r) { for (var i = 0; i < 4; i++) t[i] += r[i + 2]; });
-      document.getElementById('funnel').innerHTML = t[0] ? STEPS.map(function (step, i) {
+    function steps(id, steps, data, appOk, empty) {
+      var t = steps.map(function () { return 0; });
+      (data || []).filter(function (r) { return inRange(r[0]) && appOk(r[1]); }).forEach(function (r) { t.forEach(function (_, i) { t[i] += r[i + 2]; }); });
+      document.getElementById(id).innerHTML = t[0] ? steps.map(function (step, i) {
         var pct = i ? Math.round(100 * t[i] / t[0]) + '%' : '';
         return '<li><span class="fl" style="width:' + Math.max(2, 100 * t[i] / t[0]).toFixed(1) + '%"></span><span class="lab">' + step[0] + '<small>' + step[1] + '</small></span><span class="v">' + fmt.format(t[i]) + '</span><span class="pct">' + pct + '</span></li>';
-      }).join('') : '<li><span class="lab" style="color:var(--ink-3);font-weight:400">' + (S.funnel_since ? 'No connections in this range' : 'Collecting since the December logging update') + '</span></li>';
-      document.getElementById('funnel-note').textContent = (S.funnel_since ? 'Since ' + md(S.funnel_since) + '. ' : '') +
-        'Counts MCP connections that start with initialize. Hosts that reuse a connection, or call tools without a new one, show fewer connections than conversations.';
+      }).join('') : '<li><span class="lab" style="color:var(--ink-3);font-weight:400">' + empty + '</span></li>';
+    }
+    function funnel(appOk) {
+      steps('chat-funnel', CHAT_STEPS, S.chat_funnel, appOk, 'No conversations in this range');
+      steps('funnel', STEPS, S.funnel, appOk, S.funnel_since ? 'No connections in this range' : 'Collecting since the December logging update');
+      document.getElementById('funnel-note').textContent = (S.funnel_since ? 'Connections since ' + md(S.funnel_since) + '. ' : '') +
+        'ChatGPT does not send initialize for each chat, so it is counted by conversation, starting at the first tool call.';
     }
 
     function render() {

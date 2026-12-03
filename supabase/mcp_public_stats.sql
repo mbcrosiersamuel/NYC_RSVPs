@@ -15,7 +15,8 @@
 --   two calls used them.
 -- * Since Dec 2026 the server logs every MCP request, not only tool calls (column `method`). Charts
 --   count tool calls only. The funnel follows one MCP connection (`connection_id`) from initialize
---   to tools/list to a tool call. Run the connector migration 20261202000000_tool_calls_request_log.sql
+--   to tools/list to a tool call. ChatGPT sends no initialize and no session header, so it has its own
+--   funnel (`chat_funnel`), which follows one conversation (`session_id`) from a tool call to a result to a card. Run the connector migration 20261202000000_tool_calls_request_log.sql
 --   before this file: it adds `method`, `connection_id`, and `is_test`.
 
 create or replace function public.mcp_public_stats_compute()
@@ -38,9 +39,9 @@ with classified as (
         or (coalesce(c.source, '') = 'unknown' and coalesce(c.user_agent, '') not ilike 'muse%')
         or coalesce(c.user_agent, '') ilike 'reason-catalog-sync%'
         or c.is_test then 'Test'
-      -- ChatGPT's backend calls with the user agent "openai-mcp/1.0.0 (Codex)" but sends openai/ metadata,
-      -- which sets source to chatgpt. Only calls without that metadata are from Codex itself.
-      when c.source = 'codex' or (c.user_agent ilike '%codex%' and coalesce(c.source, '') not like 'chatgpt%') then 'Codex'
+      -- The Codex app names itself. "openai-mcp/1.0.0 (Codex)" with source chatgpt stays ChatGPT: some of
+      -- those conversations continue in the ChatGPT phone app.
+      when c.source = 'codex' or c.user_agent ~* '^codex ?(desktop|browser)' or (c.user_agent ilike '%codex%' and coalesce(c.source, '') not like 'chatgpt%') then 'Codex'
       when c.source = 'claude' or c.user_agent ilike '%claude%' then 'Claude'
       when c.user_agent ilike 'muse%' then 'Muse'
       when c.source like 'chatgpt%' then 'ChatGPT'
@@ -63,7 +64,7 @@ with classified as (
 -- Tool calls only. Rows from before the method column are all tool calls.
 calls as (select * from classified where coalesce(method, 'tools/call') = 'tools/call'),
 -- One row per MCP connection that started with initialize. Its app is the app of its tool calls when
--- it made any: ChatGPT sends its openai/ metadata only on tool calls, so its initialize alone looks like Codex.
+-- it made any, because some hosts name themselves only on tool calls.
 connections as (
   select
     connection_id,
@@ -124,6 +125,15 @@ unmatched_ok as (
 conversations as (
   select min(day) as day, min(client) as client, count(*) as calls
   from real where session_id is not null group by session_id
+),
+-- OpenAI apps: one row per conversation. Calls with a connection_id are in `connections` instead.
+chats as (
+  select min(day) as day, min(client) as client,
+    bool_or(not is_error and not is_empty) as found,
+    bool_or(tool = 'render_reservation_options' and not is_error) as card
+  from real
+  where session_id is not null and connection_id is null and client in ('ChatGPT', 'Codex')
+  group by session_id
 )
 select jsonb_build_object(
   'generated_at', now(),
@@ -157,6 +167,9 @@ select jsonb_build_object(
       select day, client, count(*) n, count(*) filter (where listed) listed, count(*) filter (where called) called,
         count(*) filter (where answered) answered
       from connections group by 1, 2) t),
+  -- [day, app, conversations that called a tool, got a result, saw a card]
+  'chat_funnel', (select coalesce(jsonb_agg(jsonb_build_array(day, client, n, found, card) order by day), '[]') from (
+      select day, client, count(*) n, count(*) filter (where found) found, count(*) filter (where card) card from chats group by 1, 2) t),
   'unmatched', (select coalesce(jsonb_agg(jsonb_build_array(day, kind, term, n) order by day), '[]') from (
       select day, kind, term, count(*) n from unmatched_ok group by 1, 2, 3) t)
 );
