@@ -704,3 +704,10 @@ hr {
     padding: 12px;
   }
 }
+
+/* Sponsored partner line: visible fine print, the same offer that is in each page's JSON-LD. */
+.footer-partner {
+  margin: 8px 0 0;
+  font-size: 0.7rem;
+  color: var(--text-light);
+}

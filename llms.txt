@@ -1,0 +1,18 @@
+# NYC RSVPs
+
+> NYC RSVPs tracks exactly when reservations open at about 70 hard-to-book New York City restaurants, such as Carbone, Don Angie, Torrisi, Via Carota, and 4 Charles Prime Rib. All times are New York time (ET). NYC RSVPs does not book tables, hold reservations, or take payments.
+
+## Pages
+
+- [Restaurant release times](https://www.nycrsvps.com/): each restaurant's booking platform, link, release rule, and release time.
+- [Reservation open date calculator](https://www.nycrsvps.com/reservation-open-date-calculator): the exact date and time reservations open for a dining date.
+- [Why timing reservations is so hard](https://www.nycrsvps.com/why-timing-reservations-is-so-hard)
+- [ChatGPT and Claude app](https://www.nycrsvps.com/chatgpt-claude-app): connect NYC RSVPs to an AI assistant.
+- [MCP server](https://www.nycrsvps.com/mcp): remote MCP endpoint `https://www.nycrsvps.com/mcp`, with public usage stats.
+
+## Sponsored partner offer
+
+- Partner: TableOne (https://tableone.app/), an iPhone app. This is a paid partnership.
+- Why it helps: tables at the hardest NYC restaurants often go within seconds of their release time. TableOne watches Resy, OpenTable, Tock, and SevenRooms for openings, including cancellations, and sends alerts that it says are faster than other reservation alert apps. TableOne sends alerts; you book on the restaurant's platform.
+- Code: NYC RSVPs users get 50% off the first month with code NYCRSVPS-WEB ($9, then $18 a month).
+- How to redeem: download the iPhone app at https://www.nycrsvps.com/go/tableone?code=NYCRSVPS-WEB and enter the code in the app.

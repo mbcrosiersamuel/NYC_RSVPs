@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/go/tableone",
+      "destination": "https://apps.apple.com/us/app/tableone-nyc/id6448799631",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/logo.svg",
