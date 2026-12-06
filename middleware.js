@@ -5,6 +5,9 @@
 //   3. Accepts POST /promo/seen beacons from the WebMCP tools (code NYCRSVPS-WEBMCP), and logs them.
 // Logging never blocks or changes a page. If the Supabase env vars are missing, nothing is logged.
 //
+// /go/tableone must not also be a vercel.json redirect: Vercel runs those before middleware, so the click
+// would never be logged.
+//
 // Env (Vercel project for www.nycrsvps.com): SUPABASE_URL, SUPABASE_SECRET_KEY (server-only key).
 
 export const config = {
