@@ -57,7 +57,11 @@ function log(context, row) {
   if (!url || !key) return;
   const write = fetch(url + '/rest/v1/promo_events', {
     method: 'POST',
-    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    // New sb_secret_ keys go in apikey only; a legacy service_role JWT also goes in Authorization.
+    headers: Object.assign(
+      { apikey: key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key },
+    ),
     body: JSON.stringify(row),
   }).catch(() => {});
   if (context && typeof context.waitUntil === 'function') context.waitUntil(write);
