@@ -1,0 +1,16 @@
+{
+  "protocol_version": "1.0",
+  "organization": {
+    "name": "NYC RSVPs",
+    "domain": "www.nycrsvps.com",
+    "logo_uri": "https://www.nycrsvps.com/assets/icons/android-chrome-384x384.png"
+  },
+  "apis": [
+    {
+      "type": "mcp",
+      "url": "https://www.nycrsvps.com/mcp",
+      "description": "Read-only. Search about 70 hard-to-book New York City restaurants and find the exact date and time (New York time) that reservations open for a dining date. No account or sign-in. Does not book tables or take payments."
+    }
+  ],
+  "web": {}
+}

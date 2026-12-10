@@ -3,6 +3,9 @@
 //      offer code NYCRSVPS-WEB (JSON-LD and footer, or the llms.txt section), so each fetch is one showing.
 //   2. Serves /go/tableone?code=...: logs one "click" row, then sends the user to the right app store.
 //   3. Accepts POST /promo/seen beacons from the WebMCP tools (code NYCRSVPS-WEBMCP), and logs them.
+// It also logs Personal Agent Protocol (Poppy) use to poppy_events:
+//   4. "view": each GET of /.well-known/poppy.json, the discovery document.
+//   5. "request": each request to /mcp or a page that carries a Poppy-Session header.
 // Logging never blocks or changes a page. If the Supabase env vars are missing, nothing is logged.
 //
 // /go/tableone must not also be a vercel.json redirect: Vercel runs those before middleware, so the click
@@ -16,6 +19,8 @@ export const config = {
     '/go/tableone',
     '/promo/seen',
     '/llms.txt',
+    '/mcp',
+    '/.well-known/poppy.json',
     '/:page(index|reservation-open-date-calculator|why-timing-reservations-is-so-hard|chatgpt-claude-app|mcp-server|privacy|tos|support)',
     '/:page(index|reservation-open-date-calculator|why-timing-reservations-is-so-hard|chatgpt-claude-app|mcp-server|privacy|tos|support).html',
   ],
@@ -54,11 +59,35 @@ function store(ua) {
   return SITE;
 }
 
-function log(context, row) {
+// Reads the iss and agent_id claims of a Poppy-Session JWT for the log. It does not verify the signature,
+// so the values are labels only. The JWT itself is never stored.
+function sessionClaims(jwt) {
+  try {
+    const part = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
+    return {
+      session_iss: typeof claims.iss === 'string' ? claims.iss.slice(0, 200) : null,
+      session_agent_id: typeof claims.agent_id === 'string' ? claims.agent_id.slice(0, 200) : null,
+    };
+  } catch (e) {
+    return { session_iss: null, session_agent_id: null };
+  }
+}
+
+function logPoppy(context, request, url, ua, agent, event) {
+  const session = request.headers.get('poppy-session');
+  log(context, Object.assign({
+    event, method: request.method, path: url.pathname, agent,
+    poppy_version: (request.headers.get('poppy-version') || '').slice(0, 20) || null,
+    user_agent: ua.slice(0, 300),
+  }, session ? sessionClaims(session) : {}), 'poppy_events');
+}
+
+function log(context, row, table = 'promo_events') {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) return;
-  const write = fetch(url + '/rest/v1/promo_events', {
+  const write = fetch(url + '/rest/v1/' + table, {
     method: 'POST',
     // New sb_secret_ keys go in apikey only; a legacy service_role JWT also goes in Authorization.
     headers: Object.assign(
@@ -74,6 +103,14 @@ export default async function middleware(request, context) {
   const url = new URL(request.url);
   const ua = request.headers.get('user-agent') || '';
   const agent = agentFor(ua);
+
+  if (url.pathname === '/.well-known/poppy.json') {
+    if (request.method === 'GET') logPoppy(context, request, url, ua, agent, 'view');
+    return;
+  }
+  if (request.headers.get('poppy-session')) logPoppy(context, request, url, ua, agent, 'request');
+  // /mcp is only matched for Poppy logging. vercel.json rewrites it after this.
+  if (url.pathname === '/mcp') return;
 
   if (url.pathname === '/go/tableone') {
     const code = CODES.includes(url.searchParams.get('code')) ? url.searchParams.get('code') : null;

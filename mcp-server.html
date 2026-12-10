@@ -45,13 +45,16 @@
     .hero h2 { font-size: clamp(2.2rem, 5.2vw, 4rem); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; color: var(--teal-900); white-space: normal; }
     .hero h2 em { font-style: normal; color: var(--teal-500); }
     .hero .lede { font-size: clamp(1.05rem, 1.7vw, 1.3rem); font-weight: 700; color: var(--teal-900); margin: 22px 0 32px; }
-    .apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+    .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @container connect (max-width: 560px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ai-ico { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: #fff; vertical-align: -4px; margin-right: 8px; object-fit: contain; }
+    .howto .ask { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg, #f6f8f8); font: 700 .95rem var(--sans); color: var(--teal-900); }
     .app { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .95rem var(--sans); box-shadow: var(--shadow-sm); cursor: pointer; text-decoration: none; transition: background .15s, transform .15s; }
     .app, .app:hover, .app:focus { text-decoration: none; }
     .app:hover { border-color: var(--teal-500); transform: translateY(-1px); }
     .app[aria-expanded="true"] { background: var(--teal-900); color: #fff; border-color: var(--teal-900); }
     .app img { width: 22px; height: 22px; border-radius: 6px; background: #fff; }
-    .connect { position: relative; max-width: 520px; }
+    .connect { position: relative; max-width: 640px; container: connect / inline-size; }
     .howto { position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 20; border-radius: 14px; background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-md); padding: 16px; display: none; }
     .howto.on { display: block; }
     .howto ol { margin: 0 0 12px; padding-left: 20px; color: var(--text); font-size: .92rem; }
@@ -142,6 +145,8 @@
     svg.chart { width: 100%; height: auto; display: block; }
     svg.chart text { font: 11px var(--sans); fill: var(--ink-3); }
     /* Connection funnel */
+    .funnels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; }
+    @media (max-width: 760px) { .funnels { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
     .funnel-head { margin: 18px 0 0; font-size: .9rem; color: var(--ink-2); }
     .funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
     .funnel li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; }
@@ -151,7 +156,7 @@
     .funnel .lab small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
     .funnel .v { font: 800 .9rem var(--sans); color: var(--teal-900); font-variant-numeric: tabular-nums; }
     .funnel .pct { font-size: .8rem; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
-    .funnel-note { color: var(--ink-2); font-size: .85rem; margin: 10px 0 0; max-width: 72ch; }
+    .funnel-note { color: var(--ink-2); font-size: .85rem; margin: 10px 0 0; text-wrap: pretty; }
     .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 64px; margin-top: 64px; }
     .bars { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: rank; display: grid; gap: 6px; }
     .bars li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 4px; height: 42px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; counter-increment: rank; }
@@ -224,7 +229,6 @@
       .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
     }
     @media (max-width: 520px) {
-      .apps { grid-template-columns: minmax(0, 1fr); }
       .nav { display: none; }
     }
   </style>
@@ -259,15 +263,16 @@
           <div class="connect">
           <div class="apps" role="group" aria-label="Add NYC RSVPs to an AI app">
             <a class="app" href="https://chatgpt.com/plugins/plugin_asdk_app_6afa6acabed08191ac375dd5c97492ed" target="_blank" rel="noopener"><img src="assets/mcp/chatgpt.png" alt="">ChatGPT</a>
-            <button class="app" type="button" aria-expanded="false" aria-controls="howto-claude" data-for="claude"><img src="assets/mcp/claude.png" alt="">Claude</button>
+            <a class="app" href="https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory" target="_blank" rel="noopener"><img src="assets/mcp/claude.png" alt="">Claude</a>
+            <button class="app" type="button" aria-expanded="false" aria-controls="howto-muse" data-for="muse"><img src="assets/mcp/muse.png" alt="">Muse</button>
             <button class="app" type="button" aria-expanded="false" aria-controls="howto-gemini" data-for="gemini"><img src="assets/mcp/gemini.png" alt="">Gemini</button>
           </div>
-          <div class="howto" id="howto-claude">
+          <div class="howto" id="howto-muse">
             <ol>
-              <li>Open <a href="https://claude.ai/customize/connectors?modal=add-custom-connector" target="_blank" rel="noopener">Add custom connector</a>.</li>
-              <li>Name it NYC RSVPs and paste this URL.</li>
+              <li>Open Muse.</li>
+              <li>Ask it:</li>
             </ol>
-            <div class="url"><code>https://www.nycrsvps.com/mcp</code><button type="button" data-copy="https://www.nycrsvps.com/mcp">Copy</button></div>
+            <p class="ask">"Add NYC RSVPs"</p>
           </div>
           <div class="howto" id="howto-gemini">
             <ol>
@@ -277,7 +282,7 @@
             <div class="url"><code>https://www.nycrsvps.com/mcp</code><button type="button" data-copy="https://www.nycrsvps.com/mcp">Copy</button></div>
           </div>
           </div>
-          <p class="free">Free. No account. Works in any MCP client.</p>
+          <p class="free">Free. No account. Works in any MCP client: <code>https://www.nycrsvps.com/mcp</code></p>
         </div>
         <div class="board" aria-label="When reservations open at restaurants we track">
           <div class="board-head"><span>Reservation drops</span><span class="live" id="board-count">68 tables</span></div>
@@ -355,13 +360,6 @@
         <div class="legend" id="conv-legend"></div>
         <svg class="chart" id="conv" role="img" aria-label="Stacked bar chart of conversations over time by AI app"></svg>
 
-        <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
-        <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
-        <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
-        <h4 class="funnel-head">Other apps, by MCP connection</h4>
-        <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
-        <p class="funnel-note" id="funnel-note"></p>
-
         <div class="panels">
           <div class="panel"><h3>Top restaurants</h3><ul class="bars" id="p-rest"></ul><p class="foot"><span class="star">*</span> In our example prompts, so counts include people trying the examples.</p></div>
           <div class="panel"><h3>Top neighborhoods</h3><ul class="bars" id="p-area"></ul><p class="foot"><span class="star">*</span> In our example prompts.</p></div>
@@ -384,6 +382,19 @@
           <div class="panel"><h3>Response time (p95)</h3><div class="legend" id="lg-p95"></div><svg class="chart" id="c-p95" role="img" aria-label="95th percentile response time per tool by week"></svg></div>
           <div class="panel"><h3>Error rate</h3><div class="legend" id="lg-err"></div><svg class="chart" id="c-err" role="img" aria-label="Error rate per tool by week"></svg></div>
         </div>
+
+        <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
+        <div class="funnels">
+          <div>
+            <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
+            <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
+          </div>
+          <div>
+            <h4 class="funnel-head">Other apps, by MCP connection</h4>
+            <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
+          </div>
+        </div>
+        <p class="funnel-note" id="funnel-note"></p>
 
 
         <h2 style="margin-top:80px">WebMCP on nycrsvps.com</h2>
@@ -414,6 +425,7 @@
           <div class="step"><div class="when">NOV 23, 2026</div><div><h3>Boroughs and release-time filter</h3><p>A search for "Brooklyn" found 1 of 12 Brooklyn restaurants. Restaurants now have a <code>borough</code>, and neighborhood and query searches match it. <code>search_restaurants</code> and <code>find_upcoming_releases</code> take <code>release_time</code> ("9 AM", "midnight"). Neighborhood names have one spelling (SoHo).</p></div></div>
           <div class="step"><div class="when">NOV 29, 2026</div><div><h3>Claude Code plugin</h3><p>In Claude Code, run <code>/plugin marketplace add mbcrosiersamuel/nyc-rsvps-plugin</code>, then <code>/plugin install nyc-rsvps@nyc-rsvps</code>. It adds the same MCP server and a skill for booking hard-to-get tables.</p></div></div>
           <div class="step"><div class="when">DEC 2, 2026</div><div><h3>Logging every request and partial names</h3><p>The server used to log only tool calls, so failed inputs and connections that never called a tool were invisible. It now logs every MCP request, from <code>initialize</code> to <code>tools/list</code> to each tool call, which gives the funnel above. ChatGPT sends no <code>initialize</code>, so its funnel counts conversations instead. Searches for "torrisi", "4 charles", or "The Waverly Inn" used to find nothing: names now match without "the", "&", "restaurant", or apostrophes. Empty results and the six-restaurant card limit now tell the model what to do next.</p></div></div>
+          <div class="step"><div class="when">DEC 10, 2026</div><div><h3>Live in Claude and Muse</h3><p>NYC RSVPs is now in the <a href="https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory" target="_blank" rel="noopener">Claude directory</a>. In Muse, ask it to "add NYC RSVPs". The site also publishes a <a href="https://personalagentprotocol.org/docs/introduction" target="_blank" rel="noopener">Personal Agent Protocol</a> document at <code>/.well-known/poppy.json</code> that points personal agents to the MCP server.</p></div></div>
         </div>
 
         <h2 style="margin-top:80px">What we learned about MCP</h2>
@@ -494,6 +506,9 @@
     // ---------- Open data ----------
     var S = null, state = { range: '90', app: 'All', split: 'tool', test: false };
     var TOOL_COLORS = { search_restaurants: 'var(--s1)', render_reservation_options: 'var(--s2)', prepare_reminder: 'var(--s3)', find_upcoming_releases: 'var(--s4)' };
+    // Small icons next to app names. ChatGPT and Codex are both OpenAI apps.
+    var APP_ICONS = { ChatGPT: 'chatgpt', Codex: 'chatgpt', Claude: 'claude', Gemini: 'gemini', Muse: 'muse' };
+    function appIcon(a) { return APP_ICONS[a] ? '<img class="ai-ico" src="assets/mcp/' + APP_ICONS[a] + '.png" alt="" width="18" height="18">' : ''; }
     var APP_COLORS = { ChatGPT: 'var(--s1)', Claude: 'var(--s2)', Codex: 'var(--s3)', Muse: 'var(--s4)', Other: 'var(--s5)', Test: '#a3adb0' };
     var tip = document.getElementById('tip');
     function tipOn(e, h) { tip.innerHTML = h; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
@@ -510,10 +525,10 @@
       return region ? (region.of(p) || p) : p;
     }
 
-    function bars(id, list, mark) {
+    function bars(id, list, mark, icons) {
       var max = list.length ? list[0][1] : 1;
       document.getElementById(id).innerHTML = list.map(function (x) {
-        return '<li><span class="fl" style="width:' + Math.max(3, 100 * x[1] / max).toFixed(1) + '%"></span><span class="lab" title="' + esc(x[0]) + '">' + esc(x[0]) + (mark && mark.indexOf(x[0]) > -1 ? '<span class="star">*</span>' : '') + '</span><span class="v">' + fmt.format(x[1]) + '</span></li>';
+        return '<li><span class="fl" style="width:' + Math.max(3, 100 * x[1] / max).toFixed(1) + '%"></span><span class="lab" title="' + esc(x[0]) + '">' + (icons ? appIcon(x[0]) : '') + esc(x[0]) + (mark && mark.indexOf(x[0]) > -1 ? '<span class="star">*</span>' : '') + '</span><span class="v">' + fmt.format(x[1]) + '</span></li>';
       }).join('') || '<li class="empty"><span></span><span class="lab" style="color:var(--ink-3);font-weight:400">No calls in this range</span></li>';
     }
 
@@ -556,7 +571,7 @@
       bars('p-rest', sum(rest, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), EXAMPLES);
       bars('p-area', sum(areas, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), ['West Village']);
       drawMap(locs);
-      bars('p-app', sum(S.calls.filter(function (r) { return inRange(r[0]) && (state.test || r[2] !== 'Test'); }), function (r) { return r[2]; }, function (r) { return r[3]; }));
+      bars('p-app', sum(S.calls.filter(function (r) { return inRange(r[0]) && (state.test || r[2] !== 'Test'); }), function (r) { return r[2]; }, function (r) { return r[3]; }), null, true);
       speed();
       webmcp();
 
@@ -721,7 +736,7 @@
       var apps = ['All'].concat(sum(s.calls, function (r) { return r[2]; }, function (r) { return r[3]; }).map(function (x) { return x[0]; }).filter(function (a) { return a !== 'Other'; }));
       var btn = document.getElementById('f-app'), menu = document.getElementById('f-app-menu');
       function label(a) { return a === 'All' ? 'All apps' : a; }
-      function paint() { menu.innerHTML = apps.filter(function (a) { return a !== 'Test'; }).map(function (a) { return '<li role="option" tabindex="-1" data-v="' + a + '" aria-selected="' + (a === state.app) + '">' + label(a) + '</li>'; }).join(''); }
+      function paint() { menu.innerHTML = apps.filter(function (a) { return a !== 'Test'; }).map(function (a) { return '<li role="option" tabindex="-1" data-v="' + a + '" aria-selected="' + (a === state.app) + '">' + appIcon(a) + label(a) + '</li>'; }).join(''); }
       function openMenu(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { var cur = menu.querySelector('[aria-selected="true"]'); if (cur) cur.focus(); } }
       paint();
       btn.addEventListener('click', function (e) { e.stopPropagation(); openMenu(menu.hidden); });

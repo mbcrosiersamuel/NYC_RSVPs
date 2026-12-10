@@ -9,6 +9,9 @@
 - [Why timing reservations is so hard](https://www.nycrsvps.com/why-timing-reservations-is-so-hard)
 - [ChatGPT and Claude app](https://www.nycrsvps.com/chatgpt-claude-app): connect NYC RSVPs to an AI assistant.
 - [MCP server](https://www.nycrsvps.com/mcp): remote MCP endpoint `https://www.nycrsvps.com/mcp`, with public usage stats.
+- [Personal Agent Protocol](https://www.nycrsvps.com/.well-known/poppy.json): discovery document for personal agents. It lists the MCP server. No sign-in.
+- Claude: listed in the Claude directory at https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory
+- Muse: ask Muse to "add NYC RSVPs".
 
 ## Sponsored partner offer
 
