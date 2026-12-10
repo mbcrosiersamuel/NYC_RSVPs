@@ -45,7 +45,12 @@
     .hero h2 { font-size: clamp(2.2rem, 5.2vw, 4rem); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; color: var(--teal-900); white-space: normal; }
     .hero h2 em { font-style: normal; color: var(--teal-500); }
     .hero .lede { font-size: clamp(1.05rem, 1.7vw, 1.3rem); font-weight: 700; color: var(--teal-900); margin: 22px 0 32px; }
-    .apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+    .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 640px; }
+    .app .mark { width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--teal-900); color: #fff; font: 800 .8rem var(--sans); }
+    .app[aria-expanded="true"] .mark { background: #fff; color: var(--teal-900); }
+    .live-in { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .85rem var(--sans); }
+    .live-in::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; }
+    .howto .ask { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg, #f6f8f8); font: 700 .95rem var(--sans); color: var(--teal-900); }
     .app { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .95rem var(--sans); box-shadow: var(--shadow-sm); cursor: pointer; text-decoration: none; transition: background .15s, transform .15s; }
     .app, .app:hover, .app:focus { text-decoration: none; }
     .app:hover { border-color: var(--teal-500); transform: translateY(-1px); }
@@ -224,7 +229,7 @@
       .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
     }
     @media (max-width: 520px) {
-      .apps { grid-template-columns: minmax(0, 1fr); }
+      .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .nav { display: none; }
     }
   </style>
@@ -256,18 +261,20 @@
         <div>
           <h2>NYC RSVPs,<br>inside <em>your AI tool</em></h2>
           <p class="lede">Release times, booking links, and reminders,<br>now available inside AI via our MCP connector.</p>
+          <p class="live-in">Now live in Claude and in Muse</p>
           <div class="connect">
           <div class="apps" role="group" aria-label="Add NYC RSVPs to an AI app">
             <a class="app" href="https://chatgpt.com/plugins/plugin_asdk_app_6afa6acabed08191ac375dd5c97492ed" target="_blank" rel="noopener"><img src="assets/mcp/chatgpt.png" alt="">ChatGPT</a>
-            <button class="app" type="button" aria-expanded="false" aria-controls="howto-claude" data-for="claude"><img src="assets/mcp/claude.png" alt="">Claude</button>
+            <a class="app" href="https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory" target="_blank" rel="noopener"><img src="assets/mcp/claude.png" alt="">Claude</a>
+            <button class="app" type="button" aria-expanded="false" aria-controls="howto-muse" data-for="muse"><span class="mark" aria-hidden="true">M</span>Muse</button>
             <button class="app" type="button" aria-expanded="false" aria-controls="howto-gemini" data-for="gemini"><img src="assets/mcp/gemini.png" alt="">Gemini</button>
           </div>
-          <div class="howto" id="howto-claude">
+          <div class="howto" id="howto-muse">
             <ol>
-              <li>Open <a href="https://claude.ai/customize/connectors?modal=add-custom-connector" target="_blank" rel="noopener">Add custom connector</a>.</li>
-              <li>Name it NYC RSVPs and paste this URL.</li>
+              <li>Open Muse.</li>
+              <li>Ask it:</li>
             </ol>
-            <div class="url"><code>https://www.nycrsvps.com/mcp</code><button type="button" data-copy="https://www.nycrsvps.com/mcp">Copy</button></div>
+            <p class="ask">"Add NYC RSVPs"</p>
           </div>
           <div class="howto" id="howto-gemini">
             <ol>
@@ -277,7 +284,7 @@
             <div class="url"><code>https://www.nycrsvps.com/mcp</code><button type="button" data-copy="https://www.nycrsvps.com/mcp">Copy</button></div>
           </div>
           </div>
-          <p class="free">Free. No account. Works in any MCP client.</p>
+          <p class="free">Free. No account. Works in any MCP client: <code>https://www.nycrsvps.com/mcp</code></p>
         </div>
         <div class="board" aria-label="When reservations open at restaurants we track">
           <div class="board-head"><span>Reservation drops</span><span class="live" id="board-count">68 tables</span></div>
@@ -414,6 +421,7 @@
           <div class="step"><div class="when">NOV 23, 2026</div><div><h3>Boroughs and release-time filter</h3><p>A search for "Brooklyn" found 1 of 12 Brooklyn restaurants. Restaurants now have a <code>borough</code>, and neighborhood and query searches match it. <code>search_restaurants</code> and <code>find_upcoming_releases</code> take <code>release_time</code> ("9 AM", "midnight"). Neighborhood names have one spelling (SoHo).</p></div></div>
           <div class="step"><div class="when">NOV 29, 2026</div><div><h3>Claude Code plugin</h3><p>In Claude Code, run <code>/plugin marketplace add mbcrosiersamuel/nyc-rsvps-plugin</code>, then <code>/plugin install nyc-rsvps@nyc-rsvps</code>. It adds the same MCP server and a skill for booking hard-to-get tables.</p></div></div>
           <div class="step"><div class="when">DEC 2, 2026</div><div><h3>Logging every request and partial names</h3><p>The server used to log only tool calls, so failed inputs and connections that never called a tool were invisible. It now logs every MCP request, from <code>initialize</code> to <code>tools/list</code> to each tool call, which gives the funnel above. ChatGPT sends no <code>initialize</code>, so its funnel counts conversations instead. Searches for "torrisi", "4 charles", or "The Waverly Inn" used to find nothing: names now match without "the", "&", "restaurant", or apostrophes. Empty results and the six-restaurant card limit now tell the model what to do next.</p></div></div>
+          <div class="step"><div class="when">DEC 10, 2026</div><div><h3>Live in Claude and Muse</h3><p>NYC RSVPs is now in the <a href="https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory" target="_blank" rel="noopener">Claude directory</a>. In Muse, ask it to "add NYC RSVPs". The site also publishes a <a href="https://personalagentprotocol.org/docs/introduction" target="_blank" rel="noopener">Personal Agent Protocol</a> document at <code>/.well-known/poppy.json</code> that points personal agents to the MCP server.</p></div></div>
         </div>
 
         <h2 style="margin-top:80px">What we learned about MCP</h2>
