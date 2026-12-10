@@ -47,9 +47,7 @@
     .hero .lede { font-size: clamp(1.05rem, 1.7vw, 1.3rem); font-weight: 700; color: var(--teal-900); margin: 22px 0 32px; }
     .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     @container connect (max-width: 560px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .ai-ico { width: 18px; height: 18px; border-radius: 5px; background: #fff; vertical-align: -4px; margin-right: 8px; object-fit: contain; }
-    .live-in { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .85rem var(--sans); }
-    .live-in::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; }
+    .ai-ico { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: #fff; vertical-align: -4px; margin-right: 8px; object-fit: contain; }
     .howto .ask { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg, #f6f8f8); font: 700 .95rem var(--sans); color: var(--teal-900); }
     .app { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 12px; border-radius: 14px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .95rem var(--sans); box-shadow: var(--shadow-sm); cursor: pointer; text-decoration: none; transition: background .15s, transform .15s; }
     .app, .app:hover, .app:focus { text-decoration: none; }
@@ -262,7 +260,6 @@
         <div>
           <h2>NYC RSVPs,<br>inside <em>your AI tool</em></h2>
           <p class="lede">Release times, booking links, and reminders,<br>now available inside AI via our MCP connector.</p>
-          <p class="live-in">Now live in Claude and in Muse</p>
           <div class="connect">
           <div class="apps" role="group" aria-label="Add NYC RSVPs to an AI app">
             <a class="app" href="https://chatgpt.com/plugins/plugin_asdk_app_6afa6acabed08191ac375dd5c97492ed" target="_blank" rel="noopener"><img src="assets/mcp/chatgpt.png" alt="">ChatGPT</a>
