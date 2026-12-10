@@ -45,7 +45,8 @@
     .hero h2 { font-size: clamp(2.2rem, 5.2vw, 4rem); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; color: var(--teal-900); white-space: normal; }
     .hero h2 em { font-style: normal; color: var(--teal-500); }
     .hero .lede { font-size: clamp(1.05rem, 1.7vw, 1.3rem); font-weight: 700; color: var(--teal-900); margin: 22px 0 32px; }
-    .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 640px; }
+    .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @container connect (max-width: 560px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .app .mark { width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--teal-900); color: #fff; font: 800 .8rem var(--sans); }
     .app[aria-expanded="true"] .mark { background: #fff; color: var(--teal-900); }
     .live-in { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .85rem var(--sans); }
@@ -56,7 +57,7 @@
     .app:hover { border-color: var(--teal-500); transform: translateY(-1px); }
     .app[aria-expanded="true"] { background: var(--teal-900); color: #fff; border-color: var(--teal-900); }
     .app img { width: 22px; height: 22px; border-radius: 6px; background: #fff; }
-    .connect { position: relative; max-width: 520px; }
+    .connect { position: relative; max-width: 640px; container: connect / inline-size; }
     .howto { position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 20; border-radius: 14px; background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-md); padding: 16px; display: none; }
     .howto.on { display: block; }
     .howto ol { margin: 0 0 12px; padding-left: 20px; color: var(--text); font-size: .92rem; }
@@ -147,6 +148,8 @@
     svg.chart { width: 100%; height: auto; display: block; }
     svg.chart text { font: 11px var(--sans); fill: var(--ink-3); }
     /* Connection funnel */
+    .funnels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; }
+    @media (max-width: 760px) { .funnels { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
     .funnel-head { margin: 18px 0 0; font-size: .9rem; color: var(--ink-2); }
     .funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
     .funnel li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5rem; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; background: var(--teal-50); overflow: hidden; font-size: .92rem; }
@@ -229,7 +232,6 @@
       .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
     }
     @media (max-width: 520px) {
-      .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .nav { display: none; }
     }
   </style>
@@ -363,10 +365,16 @@
         <svg class="chart" id="conv" role="img" aria-label="Stacked bar chart of conversations over time by AI app"></svg>
 
         <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
-        <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
-        <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
-        <h4 class="funnel-head">Other apps, by MCP connection</h4>
-        <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
+        <div class="funnels">
+          <div>
+            <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
+            <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
+          </div>
+          <div>
+            <h4 class="funnel-head">Other apps, by MCP connection</h4>
+            <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
+          </div>
+        </div>
         <p class="funnel-note" id="funnel-note"></p>
 
         <div class="panels">
