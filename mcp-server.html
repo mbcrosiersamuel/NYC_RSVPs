@@ -47,8 +47,7 @@
     .hero .lede { font-size: clamp(1.05rem, 1.7vw, 1.3rem); font-weight: 700; color: var(--teal-900); margin: 22px 0 32px; }
     .apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     @container connect (max-width: 560px) { .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .app .mark { width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--teal-900); color: #fff; font: 800 .8rem var(--sans); }
-    .app[aria-expanded="true"] .mark { background: #fff; color: var(--teal-900); }
+    .ai-ico { width: 18px; height: 18px; border-radius: 5px; background: #fff; vertical-align: -4px; margin-right: 8px; object-fit: contain; }
     .live-in { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); color: var(--teal-900); font: 700 .85rem var(--sans); }
     .live-in::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; }
     .howto .ask { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg, #f6f8f8); font: 700 .95rem var(--sans); color: var(--teal-900); }
@@ -268,7 +267,7 @@
           <div class="apps" role="group" aria-label="Add NYC RSVPs to an AI app">
             <a class="app" href="https://chatgpt.com/plugins/plugin_asdk_app_6afa6acabed08191ac375dd5c97492ed" target="_blank" rel="noopener"><img src="assets/mcp/chatgpt.png" alt="">ChatGPT</a>
             <a class="app" href="https://claude.ai/plugins/id/a482665a-d4f1-48ee-a285-1e79d6683b63%40anthropic-plugin-directory" target="_blank" rel="noopener"><img src="assets/mcp/claude.png" alt="">Claude</a>
-            <button class="app" type="button" aria-expanded="false" aria-controls="howto-muse" data-for="muse"><span class="mark" aria-hidden="true">M</span>Muse</button>
+            <button class="app" type="button" aria-expanded="false" aria-controls="howto-muse" data-for="muse"><img src="assets/mcp/muse.png" alt="">Muse</button>
             <button class="app" type="button" aria-expanded="false" aria-controls="howto-gemini" data-for="gemini"><img src="assets/mcp/gemini.png" alt="">Gemini</button>
           </div>
           <div class="howto" id="howto-muse">
@@ -364,19 +363,6 @@
         <div class="legend" id="conv-legend"></div>
         <svg class="chart" id="conv" role="img" aria-label="Stacked bar chart of conversations over time by AI app"></svg>
 
-        <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
-        <div class="funnels">
-          <div>
-            <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
-            <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
-          </div>
-          <div>
-            <h4 class="funnel-head">Other apps, by MCP connection</h4>
-            <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
-          </div>
-        </div>
-        <p class="funnel-note" id="funnel-note"></p>
-
         <div class="panels">
           <div class="panel"><h3>Top restaurants</h3><ul class="bars" id="p-rest"></ul><p class="foot"><span class="star">*</span> In our example prompts, so counts include people trying the examples.</p></div>
           <div class="panel"><h3>Top neighborhoods</h3><ul class="bars" id="p-area"></ul><p class="foot"><span class="star">*</span> In our example prompts.</p></div>
@@ -399,6 +385,19 @@
           <div class="panel"><h3>Response time (p95)</h3><div class="legend" id="lg-p95"></div><svg class="chart" id="c-p95" role="img" aria-label="95th percentile response time per tool by week"></svg></div>
           <div class="panel"><h3>Error rate</h3><div class="legend" id="lg-err"></div><svg class="chart" id="c-err" role="img" aria-label="Error rate per tool by week"></svg></div>
         </div>
+
+        <div class="chart-head" style="margin-top:48px"><h3>From connection to answer</h3></div>
+        <div class="funnels">
+          <div>
+            <h4 class="funnel-head">ChatGPT and Codex app, by conversation</h4>
+            <ol class="funnel" id="chat-funnel" aria-label="ChatGPT and Codex app conversations that called a tool, got a result, and saw a card"></ol>
+          </div>
+          <div>
+            <h4 class="funnel-head">Other apps, by MCP connection</h4>
+            <ol class="funnel" id="funnel" aria-label="MCP connections at each step, from initialize to a successful tool call"></ol>
+          </div>
+        </div>
+        <p class="funnel-note" id="funnel-note"></p>
 
 
         <h2 style="margin-top:80px">WebMCP on nycrsvps.com</h2>
@@ -510,6 +509,9 @@
     // ---------- Open data ----------
     var S = null, state = { range: '90', app: 'All', split: 'tool', test: false };
     var TOOL_COLORS = { search_restaurants: 'var(--s1)', render_reservation_options: 'var(--s2)', prepare_reminder: 'var(--s3)', find_upcoming_releases: 'var(--s4)' };
+    // Small icons next to app names. ChatGPT and Codex are both OpenAI apps.
+    var APP_ICONS = { ChatGPT: 'chatgpt', Codex: 'chatgpt', Claude: 'claude', Gemini: 'gemini', Muse: 'muse' };
+    function appIcon(a) { return APP_ICONS[a] ? '<img class="ai-ico" src="assets/mcp/' + APP_ICONS[a] + '.png" alt="" width="18" height="18">' : ''; }
     var APP_COLORS = { ChatGPT: 'var(--s1)', Claude: 'var(--s2)', Codex: 'var(--s3)', Muse: 'var(--s4)', Other: 'var(--s5)', Test: '#a3adb0' };
     var tip = document.getElementById('tip');
     function tipOn(e, h) { tip.innerHTML = h; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
@@ -526,10 +528,10 @@
       return region ? (region.of(p) || p) : p;
     }
 
-    function bars(id, list, mark) {
+    function bars(id, list, mark, icons) {
       var max = list.length ? list[0][1] : 1;
       document.getElementById(id).innerHTML = list.map(function (x) {
-        return '<li><span class="fl" style="width:' + Math.max(3, 100 * x[1] / max).toFixed(1) + '%"></span><span class="lab" title="' + esc(x[0]) + '">' + esc(x[0]) + (mark && mark.indexOf(x[0]) > -1 ? '<span class="star">*</span>' : '') + '</span><span class="v">' + fmt.format(x[1]) + '</span></li>';
+        return '<li><span class="fl" style="width:' + Math.max(3, 100 * x[1] / max).toFixed(1) + '%"></span><span class="lab" title="' + esc(x[0]) + '">' + (icons ? appIcon(x[0]) : '') + esc(x[0]) + (mark && mark.indexOf(x[0]) > -1 ? '<span class="star">*</span>' : '') + '</span><span class="v">' + fmt.format(x[1]) + '</span></li>';
       }).join('') || '<li class="empty"><span></span><span class="lab" style="color:var(--ink-3);font-weight:400">No calls in this range</span></li>';
     }
 
@@ -572,7 +574,7 @@
       bars('p-rest', sum(rest, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), EXAMPLES);
       bars('p-area', sum(areas, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), ['West Village']);
       drawMap(locs);
-      bars('p-app', sum(S.calls.filter(function (r) { return inRange(r[0]) && (state.test || r[2] !== 'Test'); }), function (r) { return r[2]; }, function (r) { return r[3]; }));
+      bars('p-app', sum(S.calls.filter(function (r) { return inRange(r[0]) && (state.test || r[2] !== 'Test'); }), function (r) { return r[2]; }, function (r) { return r[3]; }), null, true);
       speed();
       webmcp();
 
@@ -737,7 +739,7 @@
       var apps = ['All'].concat(sum(s.calls, function (r) { return r[2]; }, function (r) { return r[3]; }).map(function (x) { return x[0]; }).filter(function (a) { return a !== 'Other'; }));
       var btn = document.getElementById('f-app'), menu = document.getElementById('f-app-menu');
       function label(a) { return a === 'All' ? 'All apps' : a; }
-      function paint() { menu.innerHTML = apps.filter(function (a) { return a !== 'Test'; }).map(function (a) { return '<li role="option" tabindex="-1" data-v="' + a + '" aria-selected="' + (a === state.app) + '">' + label(a) + '</li>'; }).join(''); }
+      function paint() { menu.innerHTML = apps.filter(function (a) { return a !== 'Test'; }).map(function (a) { return '<li role="option" tabindex="-1" data-v="' + a + '" aria-selected="' + (a === state.app) + '">' + appIcon(a) + label(a) + '</li>'; }).join(''); }
       function openMenu(on) { menu.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { var cur = menu.querySelector('[aria-selected="true"]'); if (cur) cur.focus(); } }
       paint();
       btn.addEventListener('click', function (e) { e.stopPropagation(); openMenu(menu.hidden); });
