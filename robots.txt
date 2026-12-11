@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /promo-stats
 
 Sitemap: https://www.nycrsvps.com/sitemap.xml

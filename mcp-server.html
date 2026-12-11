@@ -398,6 +398,7 @@
 
 
         <h2 style="margin-top:80px">WebMCP on nycrsvps.com</h2>
+        <p class="wm-note" style="color:var(--ink-2);font-size:.9rem;margin:-8px 0 16px">Browser agents on this website, not MCP apps, so the app filter does not apply here.</p>
         <div class="wm">
           <div class="wm-stats" id="wm-stats"></div>
           <div class="panel"><h3 id="wm-title">Calls per week</h3><div class="legend" id="wm-legend"></div><svg class="chart" id="wm-chart" role="img" aria-label="WebMCP tool calls over time by tool"></svg></div>
@@ -554,11 +555,13 @@
       var appOk = function (c) { return (state.test || c !== 'Test') && (state.app === 'All' || c === state.app); };
       var calls = S.calls.filter(function (r) { return inRange(r[0]) && appOk(r[2]); });
       var convs = S.conversations.filter(function (r) { return inRange(r[0]) && appOk(r[1]); });
-      // Restaurants, areas, places, and unmatched terms are not split by app in the public data.
-      var rest = S.restaurants.filter(function (r) { return inRange(r[0]); });
-      var areas = S.areas.filter(function (r) { return inRange(r[0]); });
-      var locs = S.locations.filter(function (r) { return inRange(r[0]); });
-      var want = S.unmatched.filter(function (r) { return inRange(r[0]); });
+      // Restaurants, areas, places, and unmatched terms carry the app as their last element. Older data
+      // (the snapshot file, or stats built before the app split) has none, so those rows always count.
+      var appAt = function (i) { return function (r) { return inRange(r[0]) && (r[i] == null || appOk(r[i])); }; };
+      var rest = S.restaurants.filter(appAt(3));
+      var areas = S.areas.filter(appAt(3));
+      var locs = S.locations.filter(appAt(3));
+      var want = S.unmatched.filter(appAt(4));
 
       var n = calls.reduce(function (a, r) { return a + r[3]; }, 0), nc = convs.reduce(function (a, r) { return a + r[2]; }, 0);
       var places = sum(locs, function (r) { return place(r[1]); }, function (r) { return r[2]; }).length;
@@ -571,7 +574,7 @@
       bars('p-rest', sum(rest, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), EXAMPLES);
       bars('p-area', sum(areas, function (r) { return r[1]; }, function (r) { return r[2]; }).slice(0, 10), ['West Village']);
       drawMap(locs);
-      bars('p-app', sum(S.calls.filter(function (r) { return inRange(r[0]) && (state.test || r[2] !== 'Test'); }), function (r) { return r[2]; }, function (r) { return r[3]; }), null, true);
+      bars('p-app', sum(calls, function (r) { return r[2]; }, function (r) { return r[3]; }), null, true);
       speed();
       webmcp();
 
@@ -628,7 +631,11 @@
     // ---------- Speed and errors ----------
     var TOOL_SHORT = { search_restaurants: 'search', render_reservation_options: 'card', prepare_reminder: 'reminder', find_upcoming_releases: 'upcoming' };
     function speed() {
-      var rows = (S.speed || []).filter(function (r) { return inRange(addDays(r[0], 6)) && r[2] >= 5; });
+      // r[6] is the app; 'All' rows are all apps together. Older data has no app: every row is all apps.
+      var rows = (S.speed || []).filter(function (r) {
+        var app = r[6] == null ? 'All' : r[6];
+        return inRange(addDays(r[0], 6)) && r[2] >= 5 && app === state.app;
+      });
       line('c-p95', 'lg-p95', rows, function (r) { return r[5]; }, function (v) { return v >= 1000 ? (v / 1000).toFixed(1) + 's' : Math.round(v) + 'ms'; });
       line('c-err', 'lg-err', rows, function (r) { return 100 * r[3] / r[2]; }, function (v) { return v.toFixed(v < 10 ? 1 : 0) + '%'; });
     }

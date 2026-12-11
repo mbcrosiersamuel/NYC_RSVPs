@@ -11,6 +11,9 @@
 -- * Restaurants, neighborhoods, places, speed, and unmatched terms use real traffic only.
 -- * A "sweep" is a search for one or two letters (models listing the catalog letter by letter).
 --   Sweeps count as calls, but not as interest in a restaurant.
+-- * Restaurants, neighborhoods, places, unmatched terms, and speed have the app as their last element, so the
+--   page's app filter applies to them. Speed rows with app 'All' are for all apps together (percentiles
+--   can't be added up across apps).
 -- * Locations are US state or country code only. Unmatched search terms show only when at least
 --   two calls used them.
 -- * Since Dec 2026 the server logs every MCP request, not only tool calls (column `method`). Charts
@@ -81,7 +84,7 @@ connections as (
 real as (select * from calls where client <> 'Test'),
 -- Restaurants each call asked about: by ID, by ID list, or by name.
 mentions as (
-  select distinct c.id, c.day, r.name, r.area
+  select distinct c.id, c.day, c.client, r.name, r.area
   from real c
   cross join lateral (
     select c.args->>'restaurant_id' as v
@@ -96,19 +99,19 @@ mentions as (
 ),
 -- Search terms that matched nothing we track.
 unmatched as (
-  select c.day,
+  select c.day, c.client,
     case when c.args ? 'neighborhood' then 'neighborhood' when c.args ? 'cuisine' then 'cuisine' else 'restaurant' end as kind,
     lower(trim(coalesce(c.args->>'neighborhood', c.args->>'cuisine', c.args->>'name', c.args->>'query'))) as term
   from real c
   where c.tool = 'search_restaurants' and c.is_empty and not c.is_sweep
   union all
-  select c.day, 'restaurant', lower(trim(n))
+  select c.day, c.client, 'restaurant', lower(trim(n))
   from real c
   cross join lateral jsonb_array_elements_text(case when jsonb_typeof(c.args->'names') = 'array' then c.args->'names' else '[]' end) n
   where not exists (select 1 from restaurants r where lower(r.name) = lower(trim(n)))
 ),
 unmatched_ok as (
-  select u.day,
+  select u.day, u.client,
     case when u.kind = 'restaurant' and u.term ~ '^(american|bbq|brunch|chinese|french|greek|indian|italian|japanese|korean|mediterranean|mexican|pizza|seafood|spanish|steak|steakhouse|sushi|thai|vegetarian|vegan)$'
          then 'cuisine' else u.kind end as kind,
     u.term
@@ -142,25 +145,27 @@ select jsonb_build_object(
   'calls', (select coalesce(jsonb_agg(jsonb_build_array(day, tool, client, n, errors, sweeps) order by day), '[]') from (
       select day, tool, client, count(*) n, count(*) filter (where is_error) errors, count(*) filter (where is_sweep) sweeps
       from calls group by 1, 2, 3) t),
-  'restaurants', (select coalesce(jsonb_agg(jsonb_build_array(day, name, n) order by day), '[]') from (
-      select day, name, count(*) n from mentions group by 1, 2) t),
-  'areas', (select coalesce(jsonb_agg(jsonb_build_array(day, area, n) order by day), '[]') from (
-      select day, area, count(*) n from mentions where area is not null group by 1, 2) t),
-  'locations', (select coalesce(jsonb_agg(jsonb_build_array(day, place, n) order by day), '[]') from (
-      select day,
+  -- [day, name, n, app]
+  'restaurants', (select coalesce(jsonb_agg(jsonb_build_array(day, name, n, client) order by day), '[]') from (
+      select day, name, client, count(*) n from mentions group by 1, 2, 3) t),
+  'areas', (select coalesce(jsonb_agg(jsonb_build_array(day, area, n, client) order by day), '[]') from (
+      select day, area, client, count(*) n from mentions where area is not null group by 1, 2, 3) t),
+  'locations', (select coalesce(jsonb_agg(jsonb_build_array(day, place, n, client) order by day), '[]') from (
+      select day, client,
         case when p[array_length(p, 1)] = 'US' and array_length(p, 1) >= 2 then 'US-' || p[array_length(p, 1) - 1]
              else p[array_length(p, 1)] end as place,
         count(*) n
-      from (select day, regexp_split_to_array(loc, '\s*,\s*') p from real where loc is not null and loc <> '*') x
-      group by 1, 2) t),
+      from (select day, client, regexp_split_to_array(loc, '\s*,\s*') p from real where loc is not null and loc <> '*') x
+      group by 1, 2, 3) t),
   'conversations', (select coalesce(jsonb_agg(jsonb_build_array(day, client, n, calls) order by day), '[]') from (
       select day, client, count(*) n, sum(calls) calls from conversations group by 1, 2) t),
-  'speed', (select coalesce(jsonb_agg(jsonb_build_array(week, tool, n, errors, p50, p95) order by week), '[]') from (
-      select date_trunc('week', day)::date as week, tool, count(*) n, count(*) filter (where is_error) errors,
+  -- [week, tool, n, errors, p50, p95, app]. App 'All' rows are all apps together.
+  'speed', (select coalesce(jsonb_agg(jsonb_build_array(week, tool, n, errors, p50, p95, app) order by week), '[]') from (
+      select date_trunc('week', day)::date as week, tool, coalesce(client, 'All') as app, count(*) n, count(*) filter (where is_error) errors,
         round(percentile_cont(0.5) within group (order by duration_ms))::int p50,
         round(percentile_cont(0.95) within group (order by duration_ms))::int p95
       from real where duration_ms is not null and tool in ('search_restaurants', 'render_reservation_options', 'prepare_reminder', 'find_upcoming_releases')
-      group by 1, 2) t),
+      group by grouping sets ((date_trunc('week', day)::date, tool), (date_trunc('week', day)::date, tool, client))) t),
   'funnel_since', (select min(day) from connections),
   -- [day, app, connections, listed tools, called a tool, got an answer]
   'funnel', (select coalesce(jsonb_agg(jsonb_build_array(day, client, n, listed, called, answered) order by day), '[]') from (
@@ -170,8 +175,9 @@ select jsonb_build_object(
   -- [day, app, conversations that called a tool, got a result, saw a card]
   'chat_funnel', (select coalesce(jsonb_agg(jsonb_build_array(day, client, n, found, card) order by day), '[]') from (
       select day, client, count(*) n, count(*) filter (where found) found, count(*) filter (where card) card from chats group by 1, 2) t),
-  'unmatched', (select coalesce(jsonb_agg(jsonb_build_array(day, kind, term, n) order by day), '[]') from (
-      select day, kind, term, count(*) n from unmatched_ok group by 1, 2, 3) t)
+  -- [day, kind, term, n, app]
+  'unmatched', (select coalesce(jsonb_agg(jsonb_build_array(day, kind, term, n, client) order by day), '[]') from (
+      select day, kind, term, client, count(*) n from unmatched_ok group by 1, 2, 3, 4) t)
 );
 $$;
 

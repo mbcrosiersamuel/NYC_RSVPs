@@ -6,6 +6,8 @@
 // It also logs Personal Agent Protocol (Poppy) use to poppy_events:
 //   4. "view": each GET of /.well-known/poppy.json, the discovery document.
 //   5. "request": each request to /mcp or a page that carries a Poppy-Session header.
+// It also serves /promo-stats, a dashboard of these logs behind HTTP Basic Auth:
+//   6. /promo-stats (the page) and /promo-stats/data (JSON read from Supabase) need the password.
 // Logging never blocks or changes a page. If the Supabase env vars are missing, nothing is logged.
 //
 // /go/tableone must not also be a vercel.json redirect: Vercel runs those before middleware, so the click
@@ -21,6 +23,8 @@ export const config = {
     '/llms.txt',
     '/mcp',
     '/.well-known/poppy.json',
+    '/promo-stats',
+    '/promo-stats/data',
     '/:page(index|reservation-open-date-calculator|why-timing-reservations-is-so-hard|chatgpt-claude-app|mcp-server|privacy|tos|support)',
     '/:page(index|reservation-open-date-calculator|why-timing-reservations-is-so-hard|chatgpt-claude-app|mcp-server|privacy|tos|support).html',
   ],
@@ -99,8 +103,108 @@ function log(context, row, table = 'promo_events') {
   if (context && typeof context.waitUntil === 'function') context.waitUntil(write);
 }
 
+// ---- /promo-stats ----
+// Any user name works. The password is PROMO_STATS_PASSWORD if that env var is set; if not, it is the
+// password whose SHA-256 is below. Only the hash is in this public repository.
+const PROMO_STATS_HASH = 'cc42b74db35a62cdf63d2b0f1787f4606cb15d404a82e9848bbb4a485256e61d';
+const PRIVATE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
+
+async function sha256(text) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function statsAuthorized(request) {
+  const header = request.headers.get('authorization') || '';
+  if (!header.startsWith('Basic ')) return false;
+  let password;
+  try { password = atob(header.slice(6)).split(':').slice(1).join(':'); } catch (e) { return false; }
+  const want = process.env.PROMO_STATS_PASSWORD;
+  if (want) return password === want;
+  return (await sha256(password)) === PROMO_STATS_HASH;
+}
+
+// Reads every row of a PostgREST query, 1,000 at a time (the Supabase default page size).
+async function readAll(table, query) {
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const headers = Object.assign({ apikey: key }, key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + key });
+  const out = [];
+  for (let page = 0; page < 50; page++) {
+    const from = page * 1000;
+    const res = await fetch(base + '/rest/v1/' + table + '?' + query, {
+      headers: Object.assign({ Range: from + '-' + (from + 999), 'Range-Unit': 'items' }, headers),
+    });
+    if (!res.ok) throw new Error(table + ': HTTP ' + res.status);
+    const batch = await res.json();
+    out.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return out;
+}
+
+const CRAWLER = /bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|embedly|preview|whatsapp|telegram|discord|skype|headless|lighthouse|inspectiontool|feedfetcher|python|curl|wget|go-http|axios|node-fetch|undici/i;
+
+// A best guess at what made a click, from its user agent. Not proof.
+function clickKind(ua, agent) {
+  if (agent && agent !== 'script') return 'AI agent';
+  if (agent === 'script' || CRAWLER.test(ua || '')) return 'Crawler or preview';
+  if (/Mozilla\/5\.0/.test(ua || '') && /Safari|Chrome|Firefox|Edg\//.test(ua || '')) return 'Browser';
+  return 'Unknown';
+}
+
+function device(ua) {
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Macintosh|Windows|X11|Linux/i.test(ua)) return 'Desktop';
+  return 'Other';
+}
+
+async function promoStats() {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    return Response.json({ error: 'SUPABASE_URL or SUPABASE_SECRET_KEY is not set.' }, { status: 503, headers: PRIVATE });
+  }
+  const since = new Date(Date.now() - 180 * 864e5).toISOString();
+  try {
+    const [events, mcp, poppy] = await Promise.all([
+      readAll('promo_events', 'select=created_at,event,code,agent,path,tool_name,destination,user_agent&created_at=gte.' + since + '&order=created_at.asc'),
+      readAll('tool_calls', 'select=created_at,client_name,tool_name&promo_code=not.is.null&is_test=eq.false&created_at=gte.' + since + '&order=created_at.asc'),
+      readAll('poppy_events', 'select=created_at,event,agent,path,session_iss&created_at=gte.' + since + '&order=created_at.asc').catch(() => null),
+    ]);
+    const body = {
+      generated_at: new Date().toISOString(),
+      since,
+      // Impressions: [time, code, agent, path, WebMCP tool].
+      impressions: events.filter((e) => e.event === 'impression').map((e) => [e.created_at, e.code, e.agent, e.path, e.tool_name]),
+      clicks: events.filter((e) => e.event === 'click').map((e) => ({
+        at: e.created_at, code: e.code, agent: e.agent, kind: clickKind(e.user_agent, e.agent), device: device(e.user_agent || ''),
+        destination: e.destination, ua: (e.user_agent || '').slice(0, 200),
+      })),
+      // MCP impressions, one per tool result that showed the code: [time, app, tool].
+      mcp: mcp.map((r) => [r.created_at, r.client_name || 'unknown', r.tool_name]),
+      // Personal Agent Protocol: [time, event, agent, path, session iss]. null if the table is missing.
+      poppy: poppy && poppy.map((r) => [r.created_at, r.event, r.agent, r.path, r.session_iss]),
+    };
+    return Response.json(body, { headers: PRIVATE });
+  } catch (e) {
+    return Response.json({ error: String(e.message || e) }, { status: 502, headers: PRIVATE });
+  }
+}
+
 export default async function middleware(request, context) {
   const url = new URL(request.url);
+
+  if (url.pathname === '/promo-stats' || url.pathname === '/promo-stats/data') {
+    if (!(await statsAuthorized(request))) {
+      return new Response('Password required.', {
+        status: 401,
+        headers: Object.assign({ 'WWW-Authenticate': 'Basic realm="NYC RSVPs promo stats", charset="UTF-8"' }, PRIVATE),
+      });
+    }
+    if (url.pathname === '/promo-stats/data') return promoStats();
+    return; // The static page promo-stats.html.
+  }
+
   const ua = request.headers.get('user-agent') || '';
   const agent = agentFor(ua);
 
