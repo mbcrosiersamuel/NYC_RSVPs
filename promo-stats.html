@@ -177,7 +177,7 @@
     <div class="kpis">
       <div class="card kpi"><div class="label">Offer shown to AI <button class="info" type="button" aria-label="What this counts">i<span class="pop">Each time an AI got the offer: an AI agent loaded a page or llms.txt (Website), or an MCP or WebMCP tool result carried it. One conversation can count many times.</span></button></div><div class="num" id="k-shown">–</div><div class="delta" id="d-shown"></div></div>
       <div class="card kpi"><div class="label">Link clicks <button class="info" type="button" aria-label="What this counts">i<span class="pop">Each request to nycrsvps.com/go/tableone with a code, from anyone: people, bots, or link previews. Use "Clicks from" to narrow it.</span></button></div><div class="num" id="k-clicks">–</div><div class="delta" id="d-clicks"></div></div>
-      <div class="card kpi"><div class="label">Likely people <button class="info" type="button" aria-label="What this counts">i<span class="pop">Clicks whose user agent is a normal web browser (Safari, Chrome, Firefox, Edge) with no bot words. Probably a person who tapped the link. Some bots pretend to be browsers, so this is a best guess.</span></button></div><div class="num" id="k-people">–</div><div class="delta" id="d-people"></div></div>
+      <div class="card kpi"><div class="label">Likely people <button class="info" type="button" aria-label="What this counts">i<span class="pop">Clicks whose user agent is a current web browser (Safari, Chrome, Firefox, Edge) with no bot words. Probably a person who tapped the link. Very old browser versions count as bots. Some bots pretend to be current browsers, so this is a best guess.</span></button></div><div class="num" id="k-people">–</div><div class="delta" id="d-people"></div></div>
       <div class="card kpi"><div class="label">Sent to the App Store <button class="info" type="button" aria-label="What this counts">i<span class="pop">Clicks from an iPhone or iPad, which the link sends straight to TableOne in the App Store. Other devices go to tableone.app. Redemptions are known only to TableOne.</span></button></div><div class="num" id="k-store">–</div><div class="delta" id="d-store"></div></div>
     </div>
 
@@ -241,8 +241,8 @@
         <dt>NYCRSVPS-MCP</dt><dd>The code in MCP tool results (ChatGPT, Claude, Muse, and other MCP apps). "Offer shown" counts tool results, so one conversation can count many times.</dd>
         <dt>NYCRSVPS-WEBMCP</dt><dd>The code in WebMCP tool results, for browser agents on nycrsvps.com.</dd>
         <dt>Link click</dt><dd>A request to nycrsvps.com/go/tableone?code=… The site logs it, then sends iPhones and iPads to the App Store and everyone else to tableone.app.</dd>
-        <dt>Likely a person</dt><dd>The user agent (the name a program sends with each request) is a normal web browser with no bot words. Probably a person who tapped the link.</dd>
-        <dt>Bot or link preview</dt><dd>A search crawler (for example Googlebot), a script, or an app making a link preview (for example iMessage or Slack).</dd>
+        <dt>Likely a person</dt><dd>The user agent (the name a program sends with each request) is a current web browser with no bot words. Probably a person who tapped the link.</dd>
+        <dt>Bot or link preview</dt><dd>A search crawler (for example Googlebot), a script, or an app making a link preview (for example iMessage or Slack). Also a browser that is years out of date (iOS or Safari before 15, Chrome, Edge, or Firefox before 110, or Windows 7 or older). Real browsers update themselves, and bots often copy one old browser string and keep it.</dd>
         <dt>AI agent</dt><dd>A known AI fetcher, for example ChatGPT-User or Claude-User, that requested the link itself.</dd>
         <dt>Personal Agent Protocol</dt><dd>Views of /.well-known/poppy.json, and requests that carry a Poppy-Session header.</dd>
       </dl>

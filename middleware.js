@@ -145,10 +145,23 @@ async function readAll(table, query) {
 
 const CRAWLER = /bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|embedly|preview|whatsapp|telegram|discord|skype|headless|lighthouse|inspectiontool|feedfetcher|python|curl|wget|go-http|axios|node-fetch|undici/i;
 
+// Real browsers update themselves. Bots often copy one browser string and never change it, so a very
+// old version (for example iOS 13 Safari, or Chrome 83 on Windows 7) is most likely a bot.
+function oldBrowser(ua) {
+  const v = (re) => { const m = ua.match(re); return m ? parseInt(m[1], 10) : null; };
+  const ios = v(/(?:iPhone|iPad|iPod).*? OS (\d+)_/);
+  if (ios !== null && ios < 15) return true;
+  if (/Windows NT (?:[1-5]\.|6\.[0-3])/.test(ua)) return true;
+  const chrome = v(/(?:Chrome|CriOS)\/(\d+)/), edge = v(/Edg\/(\d+)/), firefox = v(/(?:Firefox|FxiOS)\/(\d+)/);
+  if ((chrome !== null && chrome < 110) || (edge !== null && edge < 110) || (firefox !== null && firefox < 110)) return true;
+  const safari = /Safari/.test(ua) && !/Chrome|CriOS|Edg|Firefox|FxiOS/.test(ua) ? v(/Version\/(\d+)/) : null;
+  return safari !== null && safari < 15;
+}
+
 // A best guess at what made a click, from its user agent. Not proof.
 function clickKind(ua, agent) {
   if (agent && agent !== 'script') return 'AI agent';
-  if (agent === 'script' || CRAWLER.test(ua || '')) return 'Crawler or preview';
+  if (agent === 'script' || CRAWLER.test(ua || '') || oldBrowser(ua || '')) return 'Crawler or preview';
   if (/Mozilla\/5\.0/.test(ua || '') && /Safari|Chrome|Firefox|Edg\//.test(ua || '')) return 'Browser';
   return 'Unknown';
 }
