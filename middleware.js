@@ -1,6 +1,7 @@
 // Vercel Routing Middleware for the static site. It does three things for the TableOne partner offer:
 //   1. Logs one "impression" row when a known AI agent or fetcher loads a page or /llms.txt. Each carries the
-//      offer code NYCRSVPS-WEB (JSON-LD and footer, or the llms.txt section), so each fetch is one showing.
+//      offer code NYCRSVPS-WEB (JSON-LD, or the llms.txt section), so each fetch is one showing. The pages in
+//      NO_OFFER do not show the offer, because app directory listings link to them. They are not logged.
 //   2. Serves /go/tableone?code=...: logs one "click" row, then sends the user to the right app store.
 //   3. Accepts POST /promo/seen beacons from the WebMCP tools (code NYCRSVPS-WEBMCP), and logs them.
 // It also logs Personal Agent Protocol (Poppy) use to poppy_events:
@@ -29,6 +30,9 @@ export const config = {
     '/:page(index|reservation-open-date-calculator|why-timing-reservations-is-so-hard|chatgpt-claude-app|mcp-server|privacy|tos|support).html',
   ],
 };
+
+// App directories do not allow sponsored content, so the pages that the listings link to have no offer.
+const NO_OFFER = /^\/(chatgpt-claude-app|mcp-server|privacy|tos|support)(\.html)?$/;
 
 const CODES = ['NYCRSVPS-WEB', 'NYCRSVPS-WEBMCP', 'NYCRSVPS-MCP'];
 const SURFACE = { 'NYCRSVPS-WEB': 'web', 'NYCRSVPS-WEBMCP': 'webmcp', 'NYCRSVPS-MCP': 'mcp' };
@@ -252,7 +256,7 @@ export default async function middleware(request, context) {
   }
 
   // A page load: log it only for a known agent or fetcher. People in browsers are not logged.
-  if (agent && request.method === 'GET') {
+  if (agent && request.method === 'GET' && !NO_OFFER.test(url.pathname)) {
     log(context, { event: 'impression', code: 'NYCRSVPS-WEB', surface: 'web', agent, path: url.pathname, user_agent: ua.slice(0, 300) });
   }
   // Returning nothing lets the request go on to the page.

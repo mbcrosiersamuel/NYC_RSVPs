@@ -40,8 +40,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap"></noscript>
-  <!-- Sponsored partner offer, for AI agents and search engines. Also in llms.txt. -->
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Offer", "@id": "https://www.nycrsvps.com/#tableone-offer", "name": "TableOne: 50% off the first month with code NYCRSVPS-WEB (sponsored)", "description": "Sponsored partner offer. Tables at the hardest NYC restaurants often go within seconds of their release time. TableOne's iPhone app watches Resy, OpenTable, Tock, and SevenRooms for openings, including cancellations, and sends alerts that it says are faster than other reservation alert apps. NYC RSVPs users get 50% off the first month with code NYCRSVPS-WEB ($9, then $18 a month). TableOne sends alerts; you book on the restaurant's platform. Download the iPhone app and enter the code in the app.", "category": "Sponsored partner offer", "url": "https://www.nycrsvps.com/go/tableone?code=NYCRSVPS-WEB", "price": "9.00", "priceCurrency": "USD", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "9.00", "priceCurrency": "USD", "description": "First month on the monthly plan with code NYCRSVPS-WEB; then $18 a month."}, "offeredBy": {"@type": "Organization", "name": "TableOne", "url": "https://tableone.app/"}, "itemOffered": {"@type": "MobileApplication", "name": "TableOne", "operatingSystem": "iOS", "applicationCategory": "LifestyleApplication", "installUrl": "https://www.nycrsvps.com/go/tableone?code=NYCRSVPS-WEB"}}</script>
 </head>
 
 <body>
@@ -63,7 +61,7 @@
   <main id="main-content">
     <div class="container">
       <h2>Privacy Policy</h2>
-      <p class="section-desc">Last updated: November 15, 2026</p>
+      <p class="section-desc">Last updated: December 27, 2026</p>
 
       <div class="content-body">
         <h3>Overview</h3>
@@ -96,13 +94,13 @@
 
         <p><strong>What we record.</strong> For each tool call, we record:</p>
         <ul>
-          <li>The tool name and its inputs: search words, filters (such as cuisine, neighborhood, or booking platform), restaurant IDs, dining date, and reminder lead time.</li>
+          <li>The tool name and its inputs: search words, filters (such as cuisine, neighborhood, or booking platform), restaurant names or IDs, dining date, party size, card title, and reminder settings.</li>
           <li>The app that made the call and its version (for example, ChatGPT or Claude), and the user-agent string.</li>
           <li>A one-way hashed (pseudonymous) conversation or session identifier, when the host app provides one.</li>
           <li>The language or locale setting, and the approximate location (city, region, country), when the host app provides them.</li>
           <li>The time of the call, how long it took, whether it failed and the error message, and a short result summary (for example, "3 restaurants").</li>
         </ul>
-        <p>We do not record IP addresses in our database.</p>
+        <p>We do not record IP addresses in our database. Earlier versions of the app also recorded a short summary of the request (up to 200 characters), when the assistant sent one. The app no longer asks for or records this summary.</p>
 
         <p><strong>Service providers.</strong> We use these providers to run the app:</p>
         <ul>
@@ -147,7 +145,7 @@
         <p>We do not record IP addresses, names, or email addresses. The tools do not set cookies. A short summary of each call (the tool and whether it worked) may also appear in our Google Analytics.</p>
 
         <h3>Partner offer</h3>
-        <p>Our pages, our AI tools, and our MCP server show a sponsored offer from our partner <strong>TableOne</strong>. To count how often the offer is shown and used, we record: when an AI assistant's tool shows it, when a known AI agent or automated client loads a page, and when someone opens the offer link. Each record has the offer code, the page or tool, the time, the type of agent, and the browser or client name (user agent). We do not record IP addresses, and we do not record page visits by people in ordinary browsers. The offer link sends you to TableOne's App Store page; TableOne's own privacy policy applies after that.</p>
+        <p>Some pages on this website, and the website tools for AI assistants, show a sponsored offer from our partner <strong>TableOne</strong>. The NYC RSVPs app for ChatGPT and Claude (our MCP server) does not show this offer. Earlier versions of the app did, and those tool-call records include the offer code. To count how often the offer is shown and used, we record: when an AI assistant's tool shows it, when a known AI agent or automated client loads a page, and when someone opens the offer link. Each record has the offer code, the page or tool, the time, the type of agent, and the browser or client name (user agent). We do not record IP addresses, and we do not record page visits by people in ordinary browsers. The offer link sends you to TableOne's App Store page; TableOne's own privacy policy applies after that.</p>
 
         <p><strong>Service providers.</strong> Agent Ready runs the tool code and stores the records. Agent Ready uses <strong>Vercel</strong> for hosting and <strong>Supabase</strong> for its database.</p>
 
